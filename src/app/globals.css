@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --cream: #FFFDF8;
+  --dark: #1A1A1A;
+  --blue: #2563EB;
+}
+
+body {
+  background: var(--dark);
+  color: var(--cream);
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  overflow: hidden;
+  height: 100dvh;
+  width: 100vw;
+}
+
+/* Prevent pull-to-refresh on mobile */
+html, body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
