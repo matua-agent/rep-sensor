@@ -15,6 +15,7 @@ import { drawSkeleton } from "@/lib/drawing";
 import { onRepCompleted } from "@/lib/feedback";
 
 type AppState = "idle" | "loading" | "active" | "summary";
+type CameraFacing = "user" | "environment";
 
 interface SessionData {
   reps: number;
@@ -28,6 +29,7 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [exercise, setExercise] = useState<ExerciseId>("squat");
   const [appState, setAppState] = useState<AppState>("idle");
+  const [cameraFacing, setCameraFacing] = useState<CameraFacing>("environment");
   const [repState, setRepState] = useState<RepState>(initRepState());
   const [currentForm, setCurrentForm] = useState<FormQuality | null>(null);
   const [currentAngle, setCurrentAngle] = useState<number>(0);
@@ -73,7 +75,7 @@ export default function Home() {
     try {
       // Get camera
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: cameraFacing, width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -219,12 +221,12 @@ export default function Home() {
         className="absolute inset-0 w-full h-full object-cover"
         playsInline
         muted
-        style={{ transform: "scaleX(-1)", display: appState === "active" ? "block" : "none" }}
+        style={{ transform: cameraFacing === "user" ? "scaleX(-1)" : "none", display: appState === "active" ? "block" : "none" }}
       />
       <canvas
         ref={canvasRef}
         className="absolute inset-0 w-full h-full object-cover"
-        style={{ transform: "scaleX(-1)", display: appState === "active" ? "block" : "none" }}
+        style={{ transform: cameraFacing === "user" ? "scaleX(-1)" : "none", display: appState === "active" ? "block" : "none" }}
       />
 
       {/* Overlay UI */}
@@ -333,13 +335,38 @@ export default function Home() {
                   {currentAngle}°
                 </span>
               </div>
-              <button
-                onClick={stopSession}
-                className="px-4 py-2 rounded-xl text-sm font-medium"
-                style={{ background: "rgba(239,68,68,0.8)", color: "#FFFDF8" }}
-              >
-                End
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    const next = cameraFacing === "user" ? "environment" : "user";
+                    setCameraFacing(next);
+                    // Restart camera with new facing
+                    if (streamRef.current) {
+                      streamRef.current.getTracks().forEach(t => t.stop());
+                    }
+                    navigator.mediaDevices.getUserMedia({
+                      video: { facingMode: next, width: { ideal: 640 }, height: { ideal: 480 } },
+                      audio: false,
+                    }).then(stream => {
+                      streamRef.current = stream;
+                      const video = videoRef.current!;
+                      video.srcObject = stream;
+                      video.play();
+                    });
+                  }}
+                  className="px-3 py-2 rounded-xl text-sm"
+                  style={{ background: "rgba(255,255,255,0.2)", color: "#FFFDF8" }}
+                >
+                  🔄
+                </button>
+                <button
+                  onClick={stopSession}
+                  className="px-4 py-2 rounded-xl text-sm font-medium"
+                  style={{ background: "rgba(239,68,68,0.8)", color: "#FFFDF8" }}
+                >
+                  End
+                </button>
+              </div>
             </div>
 
             {/* Center rep counter */}
